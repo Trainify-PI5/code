@@ -101,7 +101,10 @@ export default function App() {
     return <AuthRouter />;
   }
 
-  const activeTab = location.pathname.split("/")[1] || "home";
+  const isCourseBuilder = /^\/courses\/(builder|ai)(\/|$)/.test(location.pathname);
+  const activeTab = isCourseBuilder
+    ? "courses/builder"
+    : location.pathname.split("/")[1] || "home";
 
   return (
     <CompanyBrandingProvider key={user?.tenantId || user?.id} enabled={!!user && user.role !== "SUPER_ADMIN"}>
