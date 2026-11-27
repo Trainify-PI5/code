@@ -265,12 +265,6 @@ export const CourseBuilder: React.FC = () => {
             {id ? 'Editar Curso' : 'Construtor de Curso'}
           </h1>
           <p className="text-on-surface-variant mt-2">Crie ou edite a estrutura do seu curso.</p>
-          {!id && (
-            <Button type="button" variant="secondary" className="mt-4" onClick={() => navigate('/courses/ai')}>
-              <Sparkles className="w-4 h-4" />
-              Criar com IA
-            </Button>
-          )}
         </div>
         <div className="flex flex-wrap gap-3 sm:shrink-0">
           <Button
@@ -287,6 +281,23 @@ export const CourseBuilder: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      {!id && (
+        <section className="flex flex-col gap-5 rounded-2xl border border-primary/30 bg-primary-fixed p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6" aria-labelledby="ai-course-heading">
+          <div className="min-w-0">
+            <h2 id="ai-course-heading" className="text-lg font-display font-bold text-on-surface">
+              Transforme seus materiais em um curso
+            </h2>
+            <p className="mt-1 text-sm text-on-surface-variant">
+              Envie documentos e revise a estrutura sugerida pela IA.
+            </p>
+          </div>
+          <Button size="lg" className="w-full sm:w-auto" onClick={() => navigate('/courses/ai')}>
+            <Sparkles className="h-5 w-5" aria-hidden="true" />
+            Criar com IA
+          </Button>
+        </section>
+      )}
 
       {message && (
         <Alert tone={message.type === 'ok' ? 'success' : 'error'}>
