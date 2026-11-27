@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, Trash2, Save, Send, BookOpen, Layers, Video, FileText, CheckCircle2 } from 'lucide-react';
+import { Plus, Trash2, Save, Send, BookOpen, Layers, Video, FileText, CheckCircle2, Sparkles } from 'lucide-react';
 import { UploadMedia } from '../components/UploadMedia';
 import AssessmentBuilder from '../components/Course/AssessmentBuilder';
 import api from '../services/api';
@@ -265,6 +265,12 @@ export const CourseBuilder: React.FC = () => {
             {id ? 'Editar Curso' : 'Construtor de Curso'}
           </h1>
           <p className="text-on-surface-variant mt-2">Crie ou edite a estrutura do seu curso.</p>
+          {!id && (
+            <Button type="button" variant="secondary" className="mt-4" onClick={() => navigate('/courses/ai')}>
+              <Sparkles className="w-4 h-4" />
+              Criar com IA
+            </Button>
+          )}
         </div>
         <div className="flex flex-wrap gap-3 sm:shrink-0">
           <Button
