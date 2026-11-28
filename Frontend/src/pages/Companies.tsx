@@ -98,7 +98,7 @@ export default function Companies() {
       footer={<><Button variant="ghost" disabled={busy} onClick={closeDeletion}>Cancelar</Button>
         <Button variant="danger" disabled={busy || confirmation.trim() !== deleting?.name} onClick={deleteCompany}>{busy ? 'Excluindo...' : 'Excluir definitivamente'}</Button></>}>
       <p className="mb-4 text-sm text-on-surface-variant">
-        A exclusão de <strong>{deleting?.name}</strong> é permanente. Serão removidos seus usuários, convites, cursos, matrículas, avaliações, certificados, fóruns e históricos.
+        A exclusão de <strong>{deleting?.name}</strong> é permanente. Serão removidos todos os seus usuários, incluindo administradores e superadministradores, além de convites, cursos, matrículas, avaliações, certificados, fóruns e históricos.
       </p>
       <Input label="Digite o nome completo da empresa" value={confirmation} disabled={busy} onChange={event => setConfirmation(event.target.value)} autoComplete="off" />
       {deleteError && <FieldError>{deleteError}</FieldError>}

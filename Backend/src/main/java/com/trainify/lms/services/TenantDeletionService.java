@@ -40,11 +40,6 @@ public class TenantDeletionService {
         }
         jdbc.queryForObject("SELECT set_config('app.current_tenant_id', ?, true)", String.class, id.toString());
         jdbc.queryForList("SELECT id FROM users WHERE tenant_id = ? FOR UPDATE", UUID.class, id);
-        Long administrators = jdbc.queryForObject(
-                "SELECT count(*) FROM users WHERE tenant_id = ? AND role = 'SUPER_ADMIN'", Long.class, id);
-        if (administrators != null && administrators > 0) {
-            throw new IllegalArgumentException("Esta empresa possui um superadministrador e não pode ser excluída.");
-        }
         List<String> files = new java.util.ArrayList<>(jdbc.queryForList(
                 "SELECT s3_key FROM media_assets WHERE tenant_id = ? AND s3_key IS NOT NULL", String.class, id));
         jdbc.queryForList("SELECT logo_url FROM tenants WHERE id = ? AND logo_url LIKE 's3:%'", String.class, id)

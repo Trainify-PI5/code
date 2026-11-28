@@ -85,13 +85,19 @@ public class TenantDeletionServiceTest {
         assertDoesNotThrow(() -> service.delete(company, retained, "TestB"));
     }
 
-    @Test void refusesCurrentCompanyWrongNameAndSuperAdministrator() {
+    @Test void refusesCurrentCompanyAndWrongName() {
         assertThrows(IllegalArgumentException.class, () -> service.delete(retained, retained, "NovaTech"));
         assertThrows(IllegalArgumentException.class, () -> service.delete(company, retained, "Outro nome"));
-        jdbc.update("UPDATE users SET role='SUPER_ADMIN' WHERE id=?", user);
-        assertThrows(IllegalArgumentException.class, () -> service.delete(company, retained, "TestB"));
         assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM tenants", Integer.class));
         verifyNoInteractions(storage);
+    }
+
+    @Test void deletesAnotherCompanyWithSuperAdministratorWhileKeepingCurrentAccess() {
+        jdbc.update("UPDATE users SET role='SUPER_ADMIN' WHERE id=?", user);
+        service.delete(company, retained, "TestB");
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM users WHERE tenant_id=?", Integer.class, company));
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM users WHERE tenant_id=? AND role='SUPER_ADMIN'", Integer.class, retained));
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM tenants WHERE id=?", Integer.class, retained));
     }
 
     @Test void rollsBackAllChangesWhenAReferencePreventsDeletion() {
