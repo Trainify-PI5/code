@@ -21,6 +21,24 @@ import java.util.UUID;
 public class TenantController {
 
     private final TenantService tenantService;
+    private final com.trainify.lms.services.TenantDeletionService tenantDeletionService;
+
+    public record DeleteTenantRequest(@jakarta.validation.constraints.NotBlank String confirmationName) {}
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    public ResponseEntity<Void> deleteTenant(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal com.trainify.lms.security.CustomUserDetails user,
+            @Valid @RequestBody DeleteTenantRequest request) {
+        try {
+            tenantDeletionService.delete(id, user.getTenantId(), request.confirmationName());
+        } catch (org.springframework.dao.DataIntegrityViolationException error) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.CONFLICT,
+                    "Há vínculos que impedem excluir esta empresa. A operação foi cancelada.", error);
+        }
+        return ResponseEntity.noContent().build();
+    }
 
     @GetMapping("/branding")
     @PreAuthorize("isAuthenticated()")
