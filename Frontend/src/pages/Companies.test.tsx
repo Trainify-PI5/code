@@ -6,10 +6,12 @@ import Companies from './Companies';
 import CompanyRegistration from '../components/CompanyRegistration';
 import { ToastProvider } from '../components/ui';
 import api from '../services/api';
+import { useAuthStore } from '../store/authStore';
 
-vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+vi.mock('../services/api', () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
 beforeEach(() => {
   vi.clearAllMocks();
+  useAuthStore.setState({ user: { id: 'root', name: 'Admin', email: 'root@example.com', department: '', role: 'SUPER_ADMIN', tenantId: 'novatech' } });
   vi.mocked(api.get).mockResolvedValue({ data: [] });
 });
 const show = () => render(<MemoryRouter><ToastProvider><CompanyRegistration prefill={{ companyName: 'Cliente', adminName: 'Ana', adminEmail: 'ana@example.com' }} onClose={() => {}} /></ToastProvider></MemoryRouter>);
@@ -49,4 +51,30 @@ it('mostra empresas cadastradas e abre cadastro somente pela ação Nova empresa
   expect(screen.getByRole('dialog', { name: 'Cadastrar empresa' })).toBeInTheDocument();
   expect(screen.getByLabelText('Nome da empresa')).toHaveValue('');
   expect(api.post).not.toHaveBeenCalled();
+});
+
+it('exige o nome antes de excluir e protege a empresa da sessão', async () => {
+  vi.mocked(api.get).mockResolvedValue({ data: [{ id: 'novatech', name: 'NovaTech' }, { id: 'test', name: 'TestB' }] });
+  vi.mocked(api.delete).mockResolvedValue({});
+  render(<MemoryRouter><ToastProvider><Companies /></ToastProvider></MemoryRouter>);
+  await userEvent.click(await screen.findByRole('button', { name: 'Excluir empresa TestB' }));
+  expect(screen.queryByRole('button', { name: 'Excluir empresa NovaTech' })).not.toBeInTheDocument();
+  const confirm = screen.getByRole('button', { name: 'Excluir definitivamente' });
+  expect(confirm).toBeDisabled();
+  await userEvent.type(screen.getByLabelText('Digite o nome completo da empresa'), 'TestB');
+  await userEvent.click(confirm);
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'TestB' })).not.toBeInTheDocument());
+  expect(api.delete).toHaveBeenCalledWith('/tenants/test', { data: { confirmationName: 'TestB' } });
+  expect(screen.getByRole('heading', { name: 'NovaTech' })).toBeInTheDocument();
+});
+
+it('mantém a empresa e informa o erro quando a exclusão falha', async () => {
+  vi.mocked(api.get).mockResolvedValue({ data: [{ id: 'test', name: 'TestB' }] });
+  vi.mocked(api.delete).mockRejectedValue({ response: { data: { detail: 'Empresa protegida.' } } });
+  render(<MemoryRouter><ToastProvider><Companies /></ToastProvider></MemoryRouter>);
+  await userEvent.click(await screen.findByRole('button', { name: 'Excluir empresa TestB' }));
+  await userEvent.type(screen.getByLabelText('Digite o nome completo da empresa'), 'TestB');
+  await userEvent.click(screen.getByRole('button', { name: 'Excluir definitivamente' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Empresa protegida.');
+  expect(screen.getByRole('heading', { name: 'TestB' })).toBeInTheDocument();
 });
