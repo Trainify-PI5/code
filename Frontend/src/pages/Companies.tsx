@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Building2, Plus, Trash2 } from 'lucide-react';
+import { Building2, Plus, Trash2, Mail, ArrowRight } from 'lucide-react';
 import api from '../services/api';
 import { PageContainer, PageHeader, Button, Input, Modal, useToast } from '../components/ui';
 import { useAuthStore } from '../store/authStore';
@@ -70,12 +70,20 @@ export default function Companies() {
       <div className="grid gap-4 sm:grid-cols-2">
         {visible.map(item => <article key={item.id} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
           <h2 className="text-lg font-semibold break-words">{item.name}</h2>
-          <button onClick={() => setParams({ company: item.id })} aria-label={'Gerenciar convites de ' + item.name} aria-pressed={selected === item.id} className="mt-3 text-sm font-semibold text-primary underline">Gerenciar convites</button>
+          <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-outline-variant pt-4">
+          <Button onClick={() => setParams({ company: item.id })} aria-label={'Gerenciar convites de ' + item.name}
+            aria-pressed={selected === item.id}
+            className="min-h-11 w-full gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-container-lowest sm:w-auto">
+            <Mail className="h-4 w-4" aria-hidden="true" />
+            Gerenciar convites
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
           {actor?.role === 'SUPER_ADMIN' && item.id !== actor.tenantId && (
-            <Button variant="danger" className="mt-3" aria-label={'Excluir empresa ' + item.name} onClick={() => { setDeleting(item); setConfirmation(''); setDeleteError(''); }}>
+            <Button variant="danger" className="min-h-11 w-full sm:w-auto" aria-label={'Excluir empresa ' + item.name} onClick={() => { setDeleting(item); setConfirmation(''); setDeleteError(''); }}>
               <Trash2 className="h-4 w-4" aria-hidden="true" />Excluir empresa
             </Button>
           )}
+          </div>
         </article>)}
       </div>
       {!visible.length && <p className="text-on-surface-variant">{companies.length ? 'Nenhuma empresa encontrada.' : 'Nenhuma empresa cadastrada.'}</p>}
