@@ -10,7 +10,7 @@ import org.hibernate.annotations.SQLRestriction;
 @Entity
 @Table(name = "courses")
 @SQLRestriction("deleted_at IS NULL")
-@SQLDelete(sql = "UPDATE courses SET deleted_at = NOW() WHERE id = ?")
+@SQLDelete(sql = "UPDATE courses SET deleted_at = NOW(), version_id = version_id + 1 WHERE id = ? AND version_id = ? AND deleted_at IS NULL")
 @Getter
 @Setter
 public class Course extends BaseEntity {

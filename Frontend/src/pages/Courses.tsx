@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import { Clock, CheckCircle2, Play, BookOpenCheck, Pencil, FileText, Loader2, BarChart3, Trash2 } from "lucide-react";
 import { cn } from "../lib/utils";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -194,8 +195,18 @@ export default function Courses() {
       setCourses((current) => current.filter((course) => course.id !== courseToDelete.id));
       setError(null);
       toast.success(t("courses.deleteSuccess"));
-    } catch {
-      setError(t("courses.deleteError"));
+    } catch (failure) {
+      const status = axios.isAxiosError(failure) ? failure.response?.status : undefined;
+      const detail = axios.isAxiosError<{ detail?: string }>(failure)
+        ? failure.response?.data?.detail
+        : undefined;
+      setError(
+        status === 403
+          ? t("courses.deleteForbidden")
+          : status === 409
+            ? t("courses.deleteConflict")
+            : detail || t("courses.deleteError")
+      );
     }
   };
 
