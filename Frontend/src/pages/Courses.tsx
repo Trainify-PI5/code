@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Clock, CheckCircle2, Play, BookOpenCheck, Pencil, FileText, Loader2, BarChart3 } from "lucide-react";
+import { Clock, CheckCircle2, Play, BookOpenCheck, Pencil, FileText, Loader2, BarChart3, Trash2 } from "lucide-react";
 import { cn } from "../lib/utils";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useAuthStore } from "../store/authStore";
 import api from "../services/api";
-import { PageContainer, PageHeader, SkeletonCards } from "../components/ui";
+import { ConfirmDialog, PageContainer, PageHeader, SkeletonCards, useToast } from "../components/ui";
 
 type CourseStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
 
@@ -42,6 +42,7 @@ interface CourseCard {
   title: string;
   description: string;
   courseStatus: CourseStatus;
+  instructorId?: string;
   lessons: number;
   durationLabel: string;
   progress: number;
@@ -70,6 +71,7 @@ function durationLabel(course: ApiCourse) {
 export default function Courses() {
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const toast = useToast();
   const user = useAuthStore((state) => state.user);
   const isStaff = STAFF_ROLES.includes(user?.role || "");
   const canEdit = EDITOR_ROLES.includes(user?.role || "");
@@ -79,6 +81,7 @@ export default function Courses() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState("all");
   const [enrolling, setEnrolling] = useState<string | null>(null);
+  const [courseToDelete, setCourseToDelete] = useState<CourseCard | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -108,6 +111,7 @@ export default function Courses() {
               title: course.title,
               description: course.description,
               courseStatus: course.status,
+              instructorId: course.instructor?.id,
               lessons: countLessons(course),
               durationLabel: duration || "",
               progress: enrollment?.progressPercent || 0,
@@ -178,6 +182,21 @@ export default function Courses() {
       setEnrolling(null);
     }
     navigate(`/courses/${course.id}/learn`);
+  };
+
+  const canDelete = (course: CourseCard) =>
+    canEdit && (user?.role !== "INSTRUCTOR" || course.instructorId === user.id);
+
+  const deleteCourse = async () => {
+    if (!courseToDelete) return;
+    try {
+      await api.delete(`/courses/${courseToDelete.id}`);
+      setCourses((current) => current.filter((course) => course.id !== courseToDelete.id));
+      setError(null);
+      toast.success(t("courses.deleteSuccess"));
+    } catch {
+      setError(t("courses.deleteError"));
+    }
   };
 
   return (
@@ -320,11 +339,29 @@ export default function Courses() {
                     <BarChart3 className="w-4 h-4" /> {t("courses.seeResults")}
                   </button>
                 )}
+                {canDelete(course) && (
+                  <button
+                    type="button"
+                    onClick={() => setCourseToDelete(course)}
+                    className="w-full py-2 px-4 rounded-xl text-sm font-medium border border-red-500/30 text-red-600 hover:bg-red-500/10 transition-colors flex items-center justify-center gap-2 dark:text-red-400"
+                  >
+                    <Trash2 className="w-4 h-4" /> {t("courses.deleteCourse")}
+                  </button>
+                )}
               </div>
             </div>
           </div>
         ))}
       </div>
+      <ConfirmDialog
+        open={courseToDelete !== null}
+        onClose={() => setCourseToDelete(null)}
+        onConfirm={deleteCourse}
+        tone="danger"
+        title={t("courses.deleteCourse")}
+        message={courseToDelete && `${t("courses.deleteConfirm")} “${courseToDelete.title}”? ${t("courses.deleteWarning")}`}
+        confirmLabel={t("courses.deleteCourse")}
+      />
     </PageContainer>
   );
 }
