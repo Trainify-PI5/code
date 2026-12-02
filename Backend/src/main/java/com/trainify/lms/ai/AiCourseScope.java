@@ -138,9 +138,18 @@ public class AiCourseScope {
         if (usuario.getTenantId() == null) {
             return;
         }
-        enrollmentRepository.findByUserId(usuario.getId()).stream()
-                .filter(m -> m.getCourse().getTenant().getId().equals(usuario.getTenantId()))
-                .forEach(m -> cursos.add(m.getCourse().getId()));
+        // So o id vem da matricula: carregar o curso por ela quebrava quando o curso
+        // tinha sido excluido (exclusao logica). findAllById devolve so os que existem.
+        List<UUID> ids = enrollmentRepository.findByUserId(usuario.getId()).stream()
+                .filter(m -> m.getCourse() != null)
+                .map(m -> m.getCourse().getId())
+                .toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        courseRepository.findAllById(ids).stream()
+                .filter(c -> c.getTenant() != null && c.getTenant().getId().equals(usuario.getTenantId()))
+                .forEach(c -> cursos.add(c.getId()));
     }
 
     static Role papelDe(CustomUserDetails usuario) {

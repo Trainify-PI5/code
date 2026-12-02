@@ -57,6 +57,32 @@ class AiCourseScopeTest {
         SecurityContextHolder.clearContext();
     }
 
+    // O banco so devolve cursos que existem (curso excluido tem deleted_at), na ordem pedida
+    @org.junit.jupiter.api.BeforeEach
+    void bancoDeCursos() {
+        List<Course> existentes = List.of(matriculado, outroDaEmpresa, deOutraEmpresa);
+        when(courseRepository.findAllById(org.mockito.ArgumentMatchers.any())).thenAnswer(inv -> {
+            Iterable<UUID> ids = inv.getArgument(0);
+            List<Course> achados = new java.util.ArrayList<>();
+            for (UUID id : ids) {
+                existentes.stream().filter(c -> c.getId().equals(id)).findFirst().ifPresent(achados::add);
+            }
+            return achados;
+        });
+    }
+
+    @Test
+    void matriculaEmCursoExcluidoNaoQuebraOEscopoDoAluno() {
+        User aluno = logar(Role.STUDENT);
+        Course excluido = curso(empresa); // fora do "banco": foi excluido
+        when(enrollmentRepository.findByUserId(aluno.getId()))
+                .thenReturn(List.of(matricula(aluno, excluido), matricula(aluno, matriculado)));
+
+        AiCourseScope.Escopo escopo = scope.resolver(null, null);
+
+        assertEquals(List.of(matriculado.getId().toString()), escopo.courseIds());
+    }
+
     @Test
     void alunoSoConsultaOsCursosEmQueEstaMatriculado() {
         User aluno = logar(Role.STUDENT);
