@@ -70,6 +70,26 @@ public class EnrollmentServiceTest {
     }
 
     @Test
+    void getUserEnrollments_MatriculaDeCursoExcluidoSaiDaListaSemDerrubarAsOutras() {
+        Course excluido = new Course();
+        excluido.setId(UUID.randomUUID());
+        Enrollment boa = new Enrollment();
+        boa.setId(UUID.randomUUID());
+        boa.setCourse(mockCourse);
+        Enrollment orfa = new Enrollment();
+        orfa.setId(UUID.randomUUID());
+        orfa.setCourse(excluido);
+        when(enrollmentRepository.findByUserId(userId)).thenReturn(java.util.List.of(boa, orfa));
+        // O banco so devolve o curso ativo: o excluido tem deleted_at preenchido
+        when(courseRepository.findAllById(any())).thenReturn(java.util.List.of(mockCourse));
+
+        var lista = enrollmentService.getUserEnrollments(userId);
+
+        assertEquals(1, lista.size());
+        assertEquals("Java Basics", lista.get(0).getCourse().getTitle());
+    }
+
+    @Test
     void enrollUser_Success_ReturnsEnrollmentDto() {
         // Arrange
         when(courseRepository.findById(courseId)).thenReturn(Optional.of(mockCourse));

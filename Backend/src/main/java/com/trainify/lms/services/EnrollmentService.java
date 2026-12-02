@@ -59,17 +59,32 @@ public class EnrollmentService {
 
     @Transactional(readOnly = true)
     public java.util.List<EnrollmentDto> getUserEnrollments(UUID userId) {
-        return enrollmentRepository.findByUserId(userId).stream()
+        return comCursoAtivo(enrollmentRepository.findByUserId(userId)).stream()
                 .map(this::mapToDto)
                 .collect(java.util.stream.Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public java.util.List<EnrollmentDto> getAllEnrollments(UUID tenantId) {
-        return enrollmentRepository.findAll().stream()
-                .filter(e -> e.getTenant().getId().equals(tenantId))
+        return comCursoAtivo(enrollmentRepository.findAll().stream()
+                        .filter(e -> e.getTenant().getId().equals(tenantId))
+                        .toList()).stream()
                 .map(this::mapToDto)
                 .collect(java.util.stream.Collectors.toList());
+    }
+
+    /**
+     * Curso excluido continua no banco (exclusao logica), mas o Hibernate nao o
+     * encontra mais: ler o titulo de uma matricula dele derrubava a lista inteira
+     * com 404. Essas matriculas saem da lista. O id vem da referencia, sem carregar
+     * o curso.
+     */
+    private java.util.List<Enrollment> comCursoAtivo(java.util.List<Enrollment> matriculas) {
+        java.util.Set<UUID> ativos = CursosAtivos.entre(courseRepository,
+                matriculas.stream().map(Enrollment::getCourse));
+        return matriculas.stream()
+                .filter(e -> e.getCourse() != null && ativos.contains(e.getCourse().getId()))
+                .toList();
     }
 
     private EnrollmentDto mapToDto(Enrollment enrollment) {

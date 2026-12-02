@@ -151,7 +151,15 @@ public class AnalyticsService {
         var aulasPorCurso = new java.util.HashMap<UUID, Integer>();
         List<ReportRowDto> linhas = new ArrayList<>();
 
-        for (var enrollment : enrollmentRepository.findByTenantIdOrderByEnrolledAtDesc(tenantId)) {
+        var matriculas = enrollmentRepository.findByTenantIdOrderByEnrolledAtDesc(tenantId);
+        // Matricula de curso excluido sai do relatorio em vez de derrubar a tela (ver CursosAtivos)
+        var cursosAtivos = CursosAtivos.entre(courseRepository,
+                matriculas.stream().map(com.trainify.lms.domain.entities.Enrollment::getCourse));
+
+        for (var enrollment : matriculas) {
+            if (enrollment.getCourse() == null || !cursosAtivos.contains(enrollment.getCourse().getId())) {
+                continue;
+            }
             ReportRowDto linha = new ReportRowDto();
             linha.setEnrollmentId(enrollment.getId());
             linha.setStatus(enrollment.getStatus());

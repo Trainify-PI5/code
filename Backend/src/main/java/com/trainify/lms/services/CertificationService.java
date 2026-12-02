@@ -17,10 +17,16 @@ public class CertificationService {
 
     private final CertificationRepository certificationRepository;
     private final CertificatePdfService certificatePdfService;
+    private final com.trainify.lms.repositories.CourseRepository courseRepository;
 
     @Transactional(readOnly = true)
     public List<CertificationDto> getUserCertifications(UUID userId) {
-        return certificationRepository.findByUserId(userId).stream()
+        List<Certification> certificados = certificationRepository.findByUserId(userId);
+        // Certificado de curso excluido sai da lista em vez de derrubar a tela (ver CursosAtivos)
+        java.util.Set<UUID> ativos = CursosAtivos.entre(courseRepository,
+                certificados.stream().map(Certification::getCourse));
+        return certificados.stream()
+                .filter(c -> c.getCourse() != null && ativos.contains(c.getCourse().getId()))
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
     }

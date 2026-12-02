@@ -17,13 +17,39 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class CertificationServiceTest {
     @Mock CertificationRepository repository;
     @Mock CertificatePdfService pdfService;
+    @Mock com.trainify.lms.repositories.CourseRepository courseRepository;
     @InjectMocks CertificationService service;
+
+    @Test
+    void certificadoDeCursoExcluidoSaiDaListaSemDerrubarAsOutras() {
+        UUID userId = UUID.randomUUID();
+        Course ativo = new Course();
+        ativo.setId(UUID.randomUUID());
+        ativo.setTitle("Curso ativo");
+        Course excluido = new Course();
+        excluido.setId(UUID.randomUUID());
+        Certification bom = new Certification();
+        bom.setId(UUID.randomUUID());
+        bom.setCourse(ativo);
+        Certification orfao = new Certification();
+        orfao.setId(UUID.randomUUID());
+        orfao.setCourse(excluido);
+        when(repository.findByUserId(userId)).thenReturn(List.of(bom, orfao));
+        // O banco so devolve o curso ativo: o excluido tem deleted_at preenchido
+        when(courseRepository.findAllById(any())).thenReturn(List.of(ativo));
+
+        var lista = service.getUserCertifications(userId);
+
+        assertEquals(1, lista.size());
+        assertEquals("Curso ativo", lista.get(0).getCourseTitle());
+    }
 
     @Test
     void issuesCertificateWithoutInventingScore() {
@@ -50,7 +76,9 @@ class CertificationServiceTest {
         tenant.setId(UUID.randomUUID());
         tenant.setName("Empresa");
         Course course = new Course();
+        course.setId(UUID.randomUUID());
         course.setTitle("Curso");
+        when(courseRepository.findAllById(any())).thenReturn(List.of(course));
         Certification cert = new Certification();
         cert.setId(UUID.randomUUID());
         cert.setUser(user);
